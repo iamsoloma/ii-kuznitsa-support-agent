@@ -46,6 +46,7 @@ class Settings:
 
     # ключ языковой модели для ИИ-режима; без ключа работает офлайн-ассистент
     llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY") or _env("ANTHROPIC_API_KEY"))
+    llm_base_url: str = field(default_factory=lambda: _env("LLM_BASE_URL").rstrip("/"))
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "claude-opus-5-5"))
     llm_effort: str = field(default_factory=lambda: _env("LLM_EFFORT", "low"))
     llm_fallbacks: bool = field(default_factory=lambda: _env("LLM_FALLBACKS", "1") == "1")

@@ -16,8 +16,8 @@ from app.services import knowledge, settings_store, support_examples  # noqa: E4
 
 @pytest.fixture(autouse=True)
 def fresh_env(tmp_path, monkeypatch):
-    for var in ("LLM_API_KEY", "ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "EMAIL_IMAP_HOST", "MANAGER_EMAIL",
-                "MANAGER_TELEGRAM_CHAT_ID"):
+    for var in ("LLM_API_KEY", "ANTHROPIC_API_KEY", "LLM_BASE_URL", "TELEGRAM_BOT_TOKEN", "EMAIL_IMAP_HOST",
+                "MANAGER_EMAIL", "MANAGER_TELEGRAM_CHAT_ID"):
         monkeypatch.setenv(var, "")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setenv("MODELS_DIR", str(tmp_path / "models"))  # тесты не загружают нейросеть

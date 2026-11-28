@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${APP_PORT:-8000}:8000"
     environment:
@@ -18,6 +20,7 @@ services:
       WIDGET_ALLOWED_ORIGINS: "${WIDGET_ALLOWED_ORIGINS:-*}"
       LLM_API_KEY: "${LLM_API_KEY:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
       LLM_MODEL: "${LLM_MODEL:-claude-opus-5-5}"
       LLM_EFFORT: "${LLM_EFFORT:-low}"
       LLM_FALLBACKS: "${LLM_FALLBACKS:-1}"

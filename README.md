@@ -76,6 +76,20 @@ docker compose up --build -d
 «Дообучить нейросеть» в панели. Без `NEURAL_ENABLED=1` приложение работает на TF-IDF
 и справочнике ключевых слов.
 
+Чтобы подключить Ollama на том же Linux-хосте, задайте в `.env`:
+
+```dotenv
+LLM_API_KEY=ollama
+LLM_BASE_URL=http://host.docker.internal:11434
+LLM_MODEL=qwen2.5:1.5b
+LLM_FALLBACKS=0
+```
+
+Для контейнера настроен адрес `host.docker.internal`; Ollama должна принимать соединения
+с Docker-сети, а доступ к порту 11434 следует ограничить локальным хостом/фаерволом.
+При `LLM_BASE_URL` приложение использует стандартные поля Anthropic Messages API, без
+Anthropic-специфичных кэширования и резервных моделей.
+
 ## Запуск (Windows, PowerShell)
 
 ```powershell

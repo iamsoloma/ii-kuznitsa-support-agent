@@ -58,10 +58,16 @@ class LLMAgent:
     def __init__(self, client: Any = None):
         s = get_settings()
         self.settings = s
-        self.client = client or anthropic.Anthropic(api_key=s.llm_api_key, max_retries=2, timeout=120)
+        client_params: dict[str, Any] = {"api_key": s.llm_api_key, "max_retries": 2, "timeout": 120}
+        if s.llm_base_url:
+            client_params["base_url"] = s.llm_base_url
+        self.client = client or anthropic.Anthropic(**client_params)
 
     # ---- низкоуровневый вызов ----
     def _create(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
+        if self.settings.llm_base_url:
+            return self._create_compatible(system, messages, tools)
+
         params: dict[str, Any] = {
             "model": self.settings.llm_model,
             "max_tokens": 16000,
@@ -78,6 +84,47 @@ class LLMAgent:
             params["fallbacks"] = "default"
         try:
             return self.client.beta.messages.create(**params)
+        except anthropic.BadRequestError as exc:
+            log.error("LLM API 400: %s", exc)
+            raise LLMUnavailable(f"bad request: {exc}", reset_history=True) from exc
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
+            log.error("LLM API: ошибка доступа: %s", exc)
+            raise LLMUnavailable(f"auth: {exc}") from exc
+        except anthropic.RateLimitError as exc:
+            log.warning("LLM API: превышен лимит запросов")
+            raise LLMUnavailable("rate limit") from exc
+        except anthropic.APIStatusError as exc:
+            log.error("LLM API %s: %s", exc.status_code, exc)
+            raise LLMUnavailable(f"status {exc.status_code}") from exc
+        except anthropic.APIConnectionError as exc:
+            log.error("LLM API недоступен: %s", exc)
+            raise LLMUnavailable("connection") from exc
+
+    def _create_compatible(self, system: str, messages: list[dict[str, Any]],
+                           tools: list[dict[str, Any]]) -> Any:
+        """Use standard Messages API fields for local Anthropic-compatible endpoints such as Ollama."""
+        compatible_messages = []
+        for message in messages:
+            content = message["content"]
+            if isinstance(content, list):
+                blocks = []
+                for block in content:
+                    if block.get("type") == "thinking":
+                        continue
+                    blocks.append({key: value for key, value in block.items() if key != "cache_control"})
+                if message["role"] == "assistant" and not blocks:
+                    continue
+                content = blocks
+            compatible_messages.append({"role": message["role"], "content": content})
+
+        try:
+            return self.client.messages.create(
+                model=self.settings.llm_model,
+                max_tokens=16000,
+                system=system,
+                tools=tools,
+                messages=compatible_messages,
+            )
         except anthropic.BadRequestError as exc:
             log.error("LLM API 400: %s", exc)
             raise LLMUnavailable(f"bad request: {exc}", reset_history=True) from exc

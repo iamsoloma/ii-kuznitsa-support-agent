@@ -212,6 +212,28 @@ def test_llm_tool_loop_select_variant_and_history(monkeypatch):
     assert "Менеджер: Менеджер на связи." in " ".join(b["text"] for b in third[4]["content"])
 
 
+def test_ollama_uses_standard_messages_api_fields(monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "llm_base_url", "http://ollama:11434")
+    fake = FakeClient([msg([{"type": "text", "text": "Готово"}], "end_turn")])
+    agent = LLMAgent(client=fake)
+
+    agent._create(
+        "system prompt",
+        [{"role": "assistant", "content": [
+            {"type": "thinking", "thinking": "internal", "signature": "sig"},
+            {"type": "text", "text": "previous", "cache_control": {"type": "ephemeral"}},
+        ]}],
+        [],
+    )
+
+    params = fake.calls[0]
+    assert params["system"] == "system prompt"
+    assert params["messages"] == [{"role": "assistant", "content": [{"type": "text", "text": "previous"}]}]
+    assert "cache_control" not in params and "output_config" not in params and "fallbacks" not in params
+
+
 def test_llm_discount_over_limit_is_blocked_in_quote(monkeypatch):
     fake = use_fake([
         msg([{"type": "tool_use", "id": "tu_1", "name": "create_quote",

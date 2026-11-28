@@ -10,6 +10,7 @@ services:
       PORT: "8000"
       DATA_DIR: "/app/data"
       MODELS_DIR: "/app/data/models"
+      NEURAL_ENABLED: "${NEURAL_ENABLED:-1}"
       PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-http://localhost:8000}"
       SECRET_KEY: "${SECRET_KEY:-change-me-please}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-admin}"

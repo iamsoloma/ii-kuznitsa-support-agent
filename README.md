@@ -58,6 +58,24 @@ docker compose up --build -d
 Остановить приложение: `docker compose down`; остановить и удалить данные:
 `docker compose down -v`.
 
+Для включения нейросети классификатора задайте в `.env`:
+
+```dotenv
+NEURAL_ENABLED=1
+```
+
+Затем пересоберите образ:
+
+```bash
+docker compose up --build -d
+```
+
+При первом запуске контейнер установит PyTorch CPU и transformers, затем скачает
+`cointegrated/rubert-tiny2` в volume `agent-data/data/models/rubert-tiny2`. Повторные
+запуски скачивание пропускают. Дообучение запускается фоном классификатора или кнопкой
+«Дообучить нейросеть» в панели. Без `NEURAL_ENABLED=1` приложение работает на TF-IDF
+и справочнике ключевых слов.
+
 ## Запуск (Windows, PowerShell)
 
 ```powershell
